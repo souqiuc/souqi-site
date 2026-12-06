@@ -1,0 +1,400 @@
+/* ============================================================
+   سوقي — شحن شدات ببجي موبايل
+   الخطوات: الدخول ← الباقات ← ID اللاعب ← تأكيد ← دفع ← واتساب
+   ============================================================ */
+(function () {
+  'use strict';
+
+  var CFG = window.SOUQI_CONFIG || {};
+  var PACKAGES = window.SOUQI_PACKAGES || [];
+  var app = document.getElementById('app');
+
+  var S = {
+    session: read('souqi.session', null),
+    step: 'home',
+    uc: null,
+    playerId: '',
+    method: 'vodafone',
+    ref: '',
+    orderId: '',
+    err: ''
+  };
+
+  /* ---------------- أدوات ---------------- */
+  function read(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } }
+  function write(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function money(n) { return Number(n).toLocaleString('en-US'); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); }
+  function pkg() { for (var i = 0; i < PACKAGES.length; i++) if (PACKAGES[i].uc === S.uc) return PACKAGES[i]; return null; }
+  function imgOf(p) { return p.image || ('assets/img/uc/uc-' + p.uc + '.png'); }
+  function pay() { return (CFG.payment && CFG.payment[S.method]) || { label: '', value: '', kind: '' }; }
+  function payValue() { return String(pay().value || CFG.paymentPlaceholder || '').trim(); }
+  function payIsTemp() { return !String(pay().value || '').trim(); }
+  function buyerName() { return (S.session && S.session.name) ? S.session.name : ''; }
+
+  var I = {
+    back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>',
+    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg>',
+    copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M15 5.5A1.5 1.5 0 0 0 13.5 4H5.5A1.5 1.5 0 0 0 4 5.5v8A1.5 1.5 0 0 0 5.5 15"/></svg>',
+    eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3.2"/></svg>',
+    bolt: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4.5 13.5H11l-1 8.5 8.5-11.5H12l1-8.5Z"/></svg>',
+    shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v6c0 4.2 2.9 7.7 7 9 4.1-1.3 7-4.8 7-9V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></svg>',
+    wallet: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18"/><circle cx="17" cy="14.5" r="1.2" fill="currentColor" stroke="none"/></svg>',
+    wa: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.5 15.3L2 22l4.8-1.4A10 10 0 1 0 12 2Zm5.3 14.1c-.2.6-1.2 1.2-1.7 1.2-.4 0-1 .1-3.2-.9-2.6-1.2-4.2-3.9-4.3-4.1-.1-.2-1-1.4-1-2.6s.6-1.8.9-2.1c.2-.2.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 1.9c.1.2.1.4 0 .6l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.7 1.1 1.5 1.8 1 .9 1.8 1.2 2.1 1.3.2.1.4.1.6-.1l.8-1c.2-.2.4-.2.6-.1l1.8.9c.3.1.5.2.5.3.1.2.1.7-.1 1.1Z"/></svg>',
+    user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c1.3-3.4 4-5 7-5s5.7 1.6 7 5"/></svg>',
+    google: '<svg viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.6 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.2C12.4 13.4 17.7 9.5 24 9.5Z"/><path fill="#4285F4" d="M46.1 24.6c0-1.6-.1-2.8-.4-4.1H24v8.3h12.6c-.3 2.1-1.6 5.2-4.6 7.3l7.7 6c4.5-4.2 6.4-10.3 6.4-17.5Z"/><path fill="#FBBC05" d="M10.5 28.6A14.6 14.6 0 0 1 9.7 24c0-1.6.3-3.2.8-4.6l-7.9-6.2A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.9-6.2Z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.8-5.8l-7.7-6c-2.1 1.4-4.9 2.4-8.1 2.4-6.3 0-11.6-3.9-13.5-9.9l-7.9 6.2C6.5 42.6 14.6 48 24 48Z"/></svg>',
+    coin: '<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.2" fill="url(#g)"/><text x="12" y="16" text-anchor="middle" font-size="8.5" font-weight="800" fill="#3A2606" font-family="Cairo,sans-serif">UC</text><defs><linearGradient id="g" x1="4" y1="3" x2="20" y2="21"><stop stop-color="#F6D98A"/><stop offset="1" stop-color="#C08C2C"/></linearGradient></defs></svg>'
+  };
+
+  /* ---------------- نصوص ---------------- */
+  function orderText() {
+    var p = pkg() || { uc: '', price: '' };
+    var lines = [
+      'طلب شدات ببجي 🎮',
+      'الباقة: ' + p.uc + ' UC',
+      'السعر: ' + money(p.price) + ' ج.م',
+      'ID اللاعب: ' + S.playerId,
+      'الاسم: ' + (buyerName() || 'بدون اسم'),
+      'طريقة الدفع: ' + pay().label
+    ];
+    if (S.ref) lines.push('رقم العملية: ' + S.ref);
+    if (S.orderId) lines.push('رقم الطلب: ' + S.orderId);
+    return lines.join('\n');
+  }
+
+  function waHref() {
+    var num = String(CFG.whatsappNumber || '').replace(/[^\d]/g, '');
+    var msg = orderText() + '\nالدفع على: ' + pay().label + ' — ' + payValue();
+    return 'https://wa.me/' + num + '?text=' + encodeURIComponent(msg);
+  }
+
+  /* ---------------- شاشة الدخول ---------------- */
+  function authView() {
+    return '' +
+      '<section class="auth">' +
+        '<div class="brand"><span class="brand-mark">' + I.coin + '</span><span class="brand-name">' + esc(CFG.siteName || 'سوقي') + '</span></div>' +
+        '<div class="auth-hero"><img src="assets/img/uc/uc-325.png" alt="" /></div>' +
+        '<div class="auth-copy">' +
+          '<h1>اشحن شدات ببجي في دقايق</h1>' +
+          '<p>اختار الباقة، اكتب ID اللاعب، وحوّل المبلغ. الشدات بتوصل حسابك على طول.</p>' +
+        '</div>' +
+        '<ul class="perks">' +
+          perk('شحن بالـ ID من غير ما تدخل حسابك') +
+          perk('تسليم في دقايق') +
+          perk('فودافون كاش وإنستاباي') +
+        '</ul>' +
+        '<div class="auth-actions">' +
+          '<div id="google-slot" hidden></div>' +
+          '<button class="btn-google" id="demo-signin" data-act="demo-signin">' + I.google + '<span>الدخول بحساب Google</span></button>' +
+          '<p class="legal">بالدخول أنت موافق على <a href="#" data-act="noop">الشروط</a> و<a href="#" data-act="noop">سياسة الخصوصية</a>.</p>' +
+        '</div>' +
+      '</section>';
+  }
+
+  function perk(t) {
+    return '<li><span class="perk-ico">' + I.check + '</span>' + t + '</li>';
+  }
+
+  /* ---------------- الرئيسية ---------------- */
+  function homeView() {
+    var u = S.session || {};
+    return '' +
+      '<section class="screen home">' +
+        '<header class="topbar">' +
+          '<div class="brand"><span class="brand-mark">' + I.coin + '</span><span class="brand-name">' + esc(CFG.siteName || 'سوقي') + '</span></div>' +
+          '<button class="avatar" data-act="account" aria-label="حسابي">' + (u.picture ? '<img src="' + esc(u.picture) + '" alt="" />' : I.user) + '</button>' +
+        '</header>' +
+
+        '<div class="hero">' +
+          '<div class="hero-glow"></div>' +
+          '<span class="hero-badge">PUBG MOBILE · UC</span>' +
+          '<h1>اشحن شداتك<br>في دقايق</h1>' +
+          '<p>شحن بالـ ID من غير ما تدخل حسابك.</p>' +
+          '<div class="hero-chips"><span>' + I.bolt + 'تسليم فوري</span><span>' + I.wallet + 'دفع محلي</span><span>' + I.shield + 'شحن مضمون</span></div>' +
+        '</div>' +
+
+        '<div class="sec-head"><h2>اختار الباقة</h2><span>' + PACKAGES.length + ' باقات</span></div>' +
+        '<div class="pkgs">' + PACKAGES.map(pkgTile).join('') + '</div>' +
+
+        '<div class="sec-head"><h2>إزاي بتشتري؟</h2></div>' +
+        '<ol class="how">' +
+          '<li><b>1</b><div><strong>اختار الباقة</strong><span>حدد عدد الشدات اللي محتاجها</span></div></li>' +
+          '<li><b>2</b><div><strong>اكتب الـ ID</strong><span>الرقم اللي ظاهر في ملفك جوه اللعبة</span></div></li>' +
+          '<li><b>3</b><div><strong>حوّل وابعت الطلب</strong><span>الطلب بيوصلنا على واتساب والشدات بتتشحن</span></div></li>' +
+        '</ol>' +
+        '<p class="foot-note">' + esc(CFG.supportNote || '') + '</p>' +
+      '</section>';
+  }
+
+  function pkgTile(p) {
+    return '' +
+      '<button class="pkg" data-act="pick" data-uc="' + p.uc + '">' +
+        '<span class="pkg-art"><img src="' + esc(imgOf(p)) + '" alt="' + p.uc + ' UC" loading="lazy" /></span>' +
+        '<span class="pkg-foot">' +
+          '<span class="pkg-price">' + money(p.price) + ' <i>ج.م</i></span>' +
+          '<span class="pkg-uc">' + p.uc + ' UC</span>' +
+        '</span>' +
+        (p.tag ? '<span class="pkg-tag">' + esc(p.tag) + '</span>' : '') +
+      '</button>';
+  }
+
+  /* ---------------- خطوة 1: الـ ID ---------------- */
+  function flowBar(title, n) {
+    return '<header class="flowbar">' +
+      '<button class="round-btn back" data-act="back" aria-label="رجوع">' + I.back + '</button>' +
+      '<span class="flow-title">' + title + '</span>' +
+      '<span class="steps">' + [1, 2, 3].map(function (i) { return '<i class="' + (i <= n ? 'on' : '') + '"></i>'; }).join('') + '</span>' +
+    '</header>';
+  }
+
+  function miniPkg() {
+    var p = pkg(); if (!p) return '';
+    return '<div class="mini">' +
+      '<img src="' + esc(imgOf(p)) + '" alt="" />' +
+      '<div class="mini-info"><strong>' + p.uc + ' UC</strong><span>' + money(p.price) + ' ج.م</span></div>' +
+      '<button class="mini-change" data-act="home">تغيير</button>' +
+    '</div>';
+  }
+
+  function idView() {
+    return '' +
+      '<section class="screen flow">' +
+        flowBar('بيانات الحساب', 1) +
+        '<div class="flow-body">' +
+          miniPkg() +
+          '<label class="lbl" for="pid">ID اللاعب في ببجي موبايل</label>' +
+          '<input class="input" id="pid" inputmode="numeric" autocomplete="off" placeholder="اكتب الـ ID هنا" value="' + esc(S.playerId) + '" />' +
+          (S.err ? '<p class="err">' + esc(S.err) + '</p>' : '') +
+          '<p class="hint">تلاقي الـ ID جوه اللعبة: الملف الشخصي (Profile) ← تحت اسمك فوق. رقم من 8 لـ 12 رقم.</p>' +
+          '<div class="warn">' + I.shield + '<span>اتأكد من الرقم كويس — الشدات بتروح للـ ID ده على طول ومش بترجع.</span></div>' +
+        '</div>' +
+        '<div class="cta"><button class="btn primary" data-act="to-confirm">كمل</button></div>' +
+      '</section>';
+  }
+
+  /* ---------------- خطوة 2: التأكيد ---------------- */
+  function confirmView() {
+    var p = pkg();
+    var methods = Object.keys(CFG.payment || {});
+    return '' +
+      '<section class="screen flow">' +
+        flowBar('تأكيد الطلب', 2) +
+        '<div class="flow-body">' +
+          '<div class="card">' +
+            '<div class="sum">' +
+              row('الباقة', p.uc + ' UC') +
+              row('ID اللاعب', S.playerId) +
+              row('الاسم', buyerName() || 'بدون اسم') +
+            '</div>' +
+          '</div>' +
+
+          '<h3 class="blk-t">طريقة الدفع</h3>' +
+          '<div class="methods">' + methods.map(function (k) {
+            var m = CFG.payment[k];
+            return '<button class="pm" data-act="method" data-m="' + k + '" aria-selected="' + (k === S.method) + '">' +
+              '<span class="pm-ico">' + I.wallet + '</span>' +
+              '<span class="pm-txt"><strong>' + esc(m.label) + '</strong><span>' + esc(m.kind) + '</span></span>' +
+              '<span class="pm-radio"></span>' +
+            '</button>';
+          }).join('') + '</div>' +
+
+          '<div class="copybox">' +
+            '<div class="copybox-head"><span>ملخص الطلب</span><button data-act="copy-summary">' + I.copy + 'نسخ</button></div>' +
+            '<pre id="summaryText">' + esc(orderText()) + '</pre>' +
+          '</div>' +
+        '</div>' +
+        '<div class="cta total-bar">' +
+          '<div class="total"><span>الإجمالي</span><b>' + money(p.price) + ' ج.م</b></div>' +
+          '<button class="btn primary" data-act="to-pay">ادفع</button>' +
+        '</div>' +
+      '</section>';
+  }
+
+  function row(k, v) {
+    return '<div class="sum-row"><span>' + esc(k) + '</span><b>' + esc(v) + '</b></div>';
+  }
+
+  /* ---------------- خطوة 3: الدفع ---------------- */
+  function payView() {
+    var p = pkg(); var m = pay();
+    return '' +
+      '<section class="screen flow">' +
+        flowBar('الدفع', 3) +
+        '<div class="flow-body">' +
+          '<div class="paybox">' +
+            '<span class="paybox-lbl">حوّل ' + money(p.price) + ' ج.م على ' + esc(m.label) + '</span>' +
+            '<div class="paynum" id="paynum" hidden>' + esc(payValue()) + '</div>' +
+            '<button class="reveal-btn" id="revealBtn" data-act="reveal">' + I.eye + 'إظهار الرقم</button>' +
+            '<button class="copy-btn" id="copyBtn" data-act="copy-pay" hidden>' + I.copy + 'نسخ الرقم</button>' +
+            (payIsTemp() ? '<p class="paytemp">رقم مؤقت للعرض — بيتغيّر من الإعدادات قبل ما الموقع ينزل.</p>' : '') +
+          '</div>' +
+          '<p class="hint">حوّل المبلغ من محفظتك على الرقم، وبعدين اكتب رقم العملية أو آخر 4 أرقام تحت.</p>' +
+          '<label class="lbl" for="ref">رقم العملية</label>' +
+          '<input class="input" id="ref" inputmode="numeric" autocomplete="off" placeholder="مثال: 4821" value="' + esc(S.ref) + '" />' +
+          (S.err ? '<p class="err">' + esc(S.err) + '</p>' : '') +
+          '<div class="warn">' + I.shield + '<span>الشحن بيتم بعد ما نتأكد من التحويل، وبيوصل على الـ ID اللي كتبته.</span></div>' +
+        '</div>' +
+        '<div class="cta"><button class="btn primary" data-act="finish">أكدت التحويل</button></div>' +
+      '</section>';
+  }
+
+  /* ---------------- النهاية: ابعت على واتساب ---------------- */
+  function doneView() {
+    var p = pkg();
+    return '' +
+      '<section class="screen flow done">' +
+        '<div class="flow-body center">' +
+          '<div class="check-big">' + I.check + '</div>' +
+          '<h1>استلمنا طلبك</h1>' +
+          '<p class="done-sub">آخر خطوة: ابعت الطلب على واتساب عشان نأكده ونشحن الشدات.</p>' +
+          '<div class="card">' +
+            '<div class="sum">' +
+              row('رقم الطلب', S.orderId) +
+              row('الباقة', p.uc + ' UC') +
+              row('السعر', money(p.price) + ' ج.م') +
+              row('ID اللاعب', S.playerId) +
+              row('طريقة الدفع', pay().label) +
+            '</div>' +
+          '</div>' +
+          '<div class="copybox">' +
+            '<div class="copybox-head"><span>ملخص الطلب</span><button data-act="copy-summary">' + I.copy + 'نسخ</button></div>' +
+            '<pre id="summaryText">' + esc(orderText()) + '</pre>' +
+          '</div>' +
+        '</div>' +
+        '<div class="cta col">' +
+          '<a class="btn wa" href="' + esc(waHref()) + '" target="_blank" rel="noopener" data-act="wa">' + I.wa + 'ابعت الطلب على واتساب</a>' +
+          '<button class="btn ghost" data-act="home">رجوع للرئيسية</button>' +
+        '</div>' +
+      '</section>';
+  }
+
+  /* ---------------- الرسم ---------------- */
+  function render() {
+    if (!S.session) { app.innerHTML = authView(); initGoogle(0); return; }
+    if (S.step === 'id') app.innerHTML = idView();
+    else if (S.step === 'confirm') app.innerHTML = confirmView();
+    else if (S.step === 'pay') app.innerHTML = payView();
+    else if (S.step === 'done') app.innerHTML = doneView();
+    else app.innerHTML = homeView();
+    window.scrollTo(0, 0);
+    var f = document.getElementById('pid') || document.getElementById('ref');
+    if (f) f.focus({ preventScroll: true });
+  }
+
+  /* ---------------- جوجل ---------------- */
+  function initGoogle(attempt) {
+    var id = String(CFG.googleClientId || '').trim();
+    if (!/apps\.googleusercontent\.com$/.test(id)) return;
+    if (window.google && window.google.accounts && window.google.accounts.id) {
+      try {
+        window.google.accounts.id.initialize({ client_id: id, callback: onCredential, ux_mode: 'popup' });
+        var slot = document.getElementById('google-slot');
+        var fb = document.getElementById('demo-signin');
+        if (slot) {
+          slot.hidden = false;
+          window.google.accounts.id.renderButton(slot, { theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with', locale: 'ar', width: 336 });
+          if (fb) fb.style.display = 'none';
+        }
+      } catch (e) { console.warn('Google init failed', e); }
+      return;
+    }
+    if (attempt < 25) setTimeout(function () { initGoogle(attempt + 1); }, 300);
+  }
+
+  function decodeJwt(token) {
+    var base = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    var json = decodeURIComponent(atob(base).split('').map(function (c) {
+      return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
+    }).join(''));
+    return JSON.parse(json);
+  }
+
+  function onCredential(res) {
+    try {
+      var p = decodeJwt(res.credential);
+      signIn({ name: p.name, email: p.email, picture: p.picture });
+    } catch (e) { console.warn('credential decode failed', e); }
+  }
+
+  function signIn(user) { S.session = user; write('souqi.session', user); S.step = 'home'; render(); }
+
+  /* ---------------- نسخ ---------------- */
+  function copyText(text, msg) {
+    var done = function () { toast(msg || 'اتنسخ'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { fallback(); });
+    } else fallback();
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+  }
+
+  var toastEl = null, toastT = null;
+  function toast(msg) {
+    if (!toastEl) { toastEl = document.createElement('div'); toastEl.className = 'toast'; document.body.appendChild(toastEl); }
+    toastEl.textContent = msg;
+    requestAnimationFrame(function () { toastEl.classList.add('show'); });
+    clearTimeout(toastT);
+    toastT = setTimeout(function () { toastEl.classList.remove('show'); }, 1800);
+  }
+
+  /* ---------------- أحداث ---------------- */
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest('[data-act]');
+    if (!el) return;
+    var act = el.getAttribute('data-act');
+
+    if (act === 'noop') { e.preventDefault(); return; }
+
+    if (act === 'demo-signin') { signIn({ name: 'أدهم', email: 'adham@example.com', picture: '' }); return; }
+
+    if (act === 'pick') {
+      S.uc = Number(el.getAttribute('data-uc'));
+      S.step = 'id'; S.err = ''; render(); return;
+    }
+    if (act === 'back') {
+      if (S.step === 'pay') S.step = 'confirm';
+      else if (S.step === 'confirm') S.step = 'id';
+      else S.step = 'home';
+      S.err = ''; render(); return;
+    }
+    if (act === 'home') { S.step = 'home'; S.err = ''; render(); return; }
+
+    if (act === 'to-confirm') {
+      var pid = (document.getElementById('pid') || {}).value || '';
+      pid = pid.replace(/[^\d]/g, '');
+      if (!/^\d{8,12}$/.test(pid)) { S.playerId = pid; S.err = 'اكتب ID صحيح — من 8 لـ 12 رقم زي اللي في اللعبة.'; render(); return; }
+      S.playerId = pid; S.err = '';
+      if (!S.orderId) S.orderId = 'SQ-' + Math.floor(1000 + Math.random() * 9000);
+      S.step = 'confirm'; render(); return;
+    }
+
+    if (act === 'method') { S.method = el.getAttribute('data-m'); render(); return; }
+
+    if (act === 'to-pay') { S.step = 'pay'; S.err = ''; render(); return; }
+
+    if (act === 'finish') {
+      var ref = ((document.getElementById('ref') || {}).value || '').trim();
+      if (ref.replace(/\D/g, '').length < 4) { S.ref = ref; S.err = 'اكتب رقم العملية أو آخر 4 أرقام على الأقل.'; render(); return; }
+      S.ref = ref;
+      if (!S.orderId) S.orderId = 'SQ-' + Math.floor(1000 + Math.random() * 9000);
+      S.err = ''; S.step = 'done'; render(); return;
+    }
+
+    if (act === 'copy-summary') { copyText(orderText(), 'الملخص اتنسخ'); return; }
+    if (act === 'reveal') {
+      var n = document.getElementById('paynum'), r = document.getElementById('revealBtn'), c = document.getElementById('copyBtn');
+      if (n) n.hidden = false;
+      if (r) r.hidden = true;
+      if (c) c.hidden = false;
+      return;
+    }
+    if (act === 'copy-pay') { copyText(payValue(), 'الرقم اتنسخ'); return; }
+    if (act === 'account') { toast((S.session && S.session.email) || 'حسابي'); return; }
+  });
+
+  render();
+})();
