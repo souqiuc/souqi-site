@@ -17,6 +17,8 @@
     method: 'vodafone',
     ref: '',
     orderId: '',
+    rating: 0,
+    note: '',
     err: ''
   };
 
@@ -46,7 +48,47 @@
     coin: '<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.2" fill="url(#g)"/><text x="12" y="16" text-anchor="middle" font-size="8.5" font-weight="800" fill="#3A2606" font-family="Cairo,sans-serif">UC</text><defs><linearGradient id="g" x1="4" y1="3" x2="20" y2="21"><stop stop-color="#F6D98A"/><stop offset="1" stop-color="#C08C2C"/></linearGradient></defs></svg>'
   };
 
+  var STAR_SVG = '<svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4 6.2 20.5l1.1-6.5L2.6 9.4l6.5-.9L12 2.6Z"/></svg>';
+
   /* ---------------- نصوص ---------------- */
+  function ratingLine() {
+    if (!S.rating) return '';
+    var line = 'تقييم العميل: ' + S.rating + '/5';
+    var n = String(S.note || '').trim();
+    if (n) line += ' — ملاحظة: ' + n;
+    return line;
+  }
+
+  function waRateHref() {
+    var num = String(CFG.whatsappNumber || '').replace(/[^\d]/g, '');
+    return 'https://wa.me/' + num + '?text=' + encodeURIComponent(ratingLine());
+  }
+
+  function starsRow() {
+    var out = '';
+    for (var i = 1; i <= 5; i++) {
+      out += '<button class="star' + (i <= S.rating ? ' on' : '') + '" data-act="rate" data-n="' + i + '" aria-label="' + i + ' من 5">' + STAR_SVG + '</button>';
+    }
+    return '<div class="stars" id="stars" role="group" aria-label="تقييم من 5 نجوم">' + out + '</div>';
+  }
+
+  function rateBlock() {
+    return '<div class="ratebox">' +
+      '<div class="ratebox-head"><span class="ratebox-title">قيّم تجربتك</span><span class="ratebox-now" id="rateNow">' + (S.rating ? S.rating + '/5' : '') + '</span></div>' +
+      '<p class="ratebox-sub">دوس على النجوم، واكتب ملاحظتك لو حابب — التقييم بيوصلنا مع الطلب.</p>' +
+      starsRow() +
+      '<label class="lbl" for="note">اكتب ملاحظتك</label>' +
+      '<textarea class="input note" id="note" rows="2" placeholder="مثال: الشحن وصل بسرعة">' + esc(S.note) + '</textarea>' +
+    '</div>';
+  }
+
+  function updateLinks() {
+    var a = document.getElementById('waOrder');
+    if (a) a.setAttribute('href', waHref());
+    var b = document.getElementById('waRate');
+    if (b) b.setAttribute('href', waRateHref());
+  }
+
   function orderText() {
     var p = pkg() || { uc: '', price: '' };
     var lines = [
@@ -65,6 +107,8 @@
   function waHref() {
     var num = String(CFG.whatsappNumber || '').replace(/[^\d]/g, '');
     var msg = orderText() + '\nالدفع على: ' + pay().label + ' — ' + payValue();
+    var r = ratingLine();
+    if (r) msg += '\n' + r;
     return 'https://wa.me/' + num + '?text=' + encodeURIComponent(msg);
   }
 
@@ -123,6 +167,7 @@
           '<li><b>3</b><div><strong>حوّل وابعت الطلب</strong><span>الطلب بيوصلنا على واتساب والشدات بتتشحن</span></div></li>' +
         '</ol>' +
         '<p class="foot-note">' + esc(CFG.supportNote || '') + '</p>' +
+        '<div class="rate-foot"><button class="rate-link" data-act="open-rate">قيّم تجربتك</button></div>' +
       '</section>';
   }
 
@@ -260,9 +305,30 @@
             '<div class="copybox-head"><span>ملخص الطلب</span><button data-act="copy-summary">' + I.copy + 'نسخ</button></div>' +
             '<pre id="summaryText">' + esc(orderText()) + '</pre>' +
           '</div>' +
+          rateBlock() +
         '</div>' +
         '<div class="cta col">' +
-          '<a class="btn wa" href="' + esc(waHref()) + '" target="_blank" rel="noopener" data-act="wa">' + I.wa + 'ابعت الطلب على واتساب</a>' +
+          '<a class="btn wa" id="waOrder" href="' + esc(waHref()) + '" target="_blank" rel="noopener" data-act="wa">' + I.wa + 'ابعت الطلب على واتساب</a>' +
+          '<button class="btn ghost" data-act="home">رجوع للرئيسية</button>' +
+        '</div>' +
+      '</section>';
+  }
+
+  /* ---------------- تقييم من غير طلب ---------------- */
+  function rateView() {
+    return '' +
+      '<section class="screen flow done">' +
+        '<header class="flowbar">' +
+          '<button class="round-btn back" data-act="home" aria-label="رجوع">' + I.back + '</button>' +
+          '<span class="flow-title">قيّم تجربتك</span>' +
+          '<span class="steps"></span>' +
+        '</header>' +
+        '<div class="flow-body">' +
+          rateBlock() +
+          '<p class="hint">التقييم بيوصل للمحل على واتساب على طول.</p>' +
+        '</div>' +
+        '<div class="cta col">' +
+          '<a class="btn wa" id="waRate" href="' + esc(waRateHref()) + '" target="_blank" rel="noopener" data-act="wa-rate">' + I.wa + 'ابعت التقييم على واتساب</a>' +
           '<button class="btn ghost" data-act="home">رجوع للرئيسية</button>' +
         '</div>' +
       '</section>';
@@ -275,6 +341,7 @@
     else if (S.step === 'confirm') app.innerHTML = confirmView();
     else if (S.step === 'pay') app.innerHTML = payView();
     else if (S.step === 'done') app.innerHTML = doneView();
+    else if (S.step === 'rate') app.innerHTML = rateView();
     else app.innerHTML = homeView();
     window.scrollTo(0, 0);
     var f = document.getElementById('pid') || document.getElementById('ref');
@@ -393,7 +460,26 @@
       return;
     }
     if (act === 'copy-pay') { copyText(payValue(), 'الرقم اتنسخ'); return; }
+    if (act === 'rate') {
+      S.rating = Number(el.getAttribute('data-n')) || 0;
+      var stars = document.querySelectorAll('#stars .star');
+      for (var si = 0; si < stars.length; si++) stars[si].classList.toggle('on', si < S.rating);
+      var now = document.getElementById('rateNow');
+      if (now) now.textContent = S.rating + '/5';
+      updateLinks();
+      return;
+    }
+    if (act === 'open-rate') { S.step = 'rate'; render(); return; }
+    if (act === 'wa-rate') {
+      if (!S.rating) { e.preventDefault(); toast('اختار عدد النجوم الأول'); }
+      return;
+    }
     if (act === 'account') { toast((S.session && S.session.email) || 'حسابي'); return; }
+  });
+
+  document.addEventListener('input', function (e) {
+    var t = e.target;
+    if (t && t.id === 'note') { S.note = t.value; updateLinks(); }
   });
 
   render();
