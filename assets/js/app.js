@@ -157,6 +157,14 @@
           '<div class="hero-chips"><span>' + I.bolt + 'تسليم فوري</span><span>' + I.wallet + 'دفع محلي</span><span>' + I.shield + 'شحن مضمون</span></div>' +
         '</div>' +
 
+        '<div class="ratebar" data-act="open-rate" role="group" aria-label="قيّم تجربتك">' +
+          '<div class="ratebar-top">' +
+            '<span class="ratebar-t">قيّم تجربتك</span>' +
+            '<span class="ratebar-go"><span id="rateNow">' + (S.rating ? S.rating + '/5' : '') + '</span> اكتب ملاحظتك &#8250;</span>' +
+          '</div>' +
+          starsRow() +
+        '</div>' +
+
         '<div class="sec-head"><h2>اختار الباقة</h2><span>' + PACKAGES.length + ' باقات</span></div>' +
         '<div class="pkgs">' + PACKAGES.map(pkgTile).join('') + '</div>' +
 
