@@ -306,6 +306,7 @@
             '<pre id="summaryText">' + esc(orderText()) + '</pre>' +
           '</div>' +
           rateBlock() +
+          '<div class="payreq">' + I.shield + '<span><b>لازم تبعت سكرين شوت الدفع مع الطلب</b>ارفق صورة التحويل (سكرين شوت) جوه نفس رسالة الواتساب. أي طلب بيوصل من غير صورة التحويل مش هيتنفذ.</span></div>' +
         '</div>' +
         '<div class="cta col">' +
           '<a class="btn wa" id="waOrder" href="' + esc(waHref()) + '" target="_blank" rel="noopener" data-act="wa">' + I.wa + 'ابعت الطلب على واتساب</a>' +
