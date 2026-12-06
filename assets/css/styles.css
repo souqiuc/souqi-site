@@ -271,3 +271,39 @@ a{color:inherit}
   .cta{max-width:520px;margin:0 auto;border-radius:20px 20px 0 0}
   .pkgs{grid-template-columns:repeat(3,1fr)}
 }
+
+/* ================= تقييم العميل ================= */
+.ratebox{
+  margin-top:16px;border-radius:20px;padding:16px 16px 18px;
+  background:linear-gradient(160deg,#0E1B2E,#0A1526);
+  border:1px solid rgba(217,169,75,.28);
+  box-shadow:0 10px 24px rgba(10,21,38,.18);
+  color:#F3F1EA;
+}
+.ratebox-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ratebox-title{font-size:14.5px;font-weight:800}
+.ratebox-now{font-size:12px;font-weight:800;color:var(--gold);min-height:16px}
+.ratebox-sub{margin:4px 0 10px;font-size:11.5px;line-height:1.7;color:#A9B3C4;font-weight:600}
+.stars{display:flex;gap:6px;justify-content:center;direction:ltr}
+.star{
+  width:44px;height:44px;border-radius:12px;display:grid;place-items:center;
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);
+  transition:transform .12s ease,background .12s ease,border-color .12s ease;
+}
+.star svg{width:24px;height:24px;fill:#5C6678;transition:fill .12s ease}
+.star.on{background:rgba(217,169,75,.16);border-color:rgba(217,169,75,.5)}
+.star.on svg{fill:var(--gold)}
+.star:active{transform:scale(.94)}
+.ratebox .lbl{margin:14px 0 6px;font-size:12.5px;color:#D8DEE8}
+.ratebox .input{
+  width:100%;min-height:66px;padding:12px 14px;border-radius:14px;resize:none;
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);
+  color:#F3F1EA;line-height:1.7;font-size:13.5px;
+}
+.ratebox .input::placeholder{color:#8892A4;font-weight:600}
+.ratebox .input:focus{border-color:rgba(217,169,75,.6);box-shadow:0 0 0 4px rgba(217,169,75,.14)}
+.rate-foot{padding:8px 20px 24px;text-align:center}
+.rate-link{
+  font-size:12.5px;font-weight:800;color:var(--brand);
+  text-decoration:underline;text-underline-offset:3px;padding:8px 10px;
+}
