@@ -16,7 +16,7 @@
    عايز تشيل باقة؟ امسحها. عايز تزوّد؟ انسخ واحدة وغيّر فيها.
    ============================================================ */
 window.SOUQI_PACKAGES = [
-  { uc: 60,   price: 55,   tag: "",            popular: false },
+  { uc: 60,   price: 60,   tag: "",            popular: false },
   { uc: 325,  price: 260,  tag: "الأكثر طلبًا", popular: true  },
   { uc: 660,  price: 500,  tag: "",            popular: false },
 
