@@ -21,7 +21,7 @@ window.SOUQI_PACKAGES = [
   { uc: 660,  price: 500,  tag: "",            popular: false },
 
   /* الباقات اللي تحت لسه بسعر مبدئي — غيّرها أول ما يوصلك السعر */
-  { uc: 1800, price: 1200, tag: "",            popular: false },
+  { uc: 1800, price: 1370, tag: "",            popular: false },
   { uc: 3850, price: 2450, tag: "",            popular: false },
   { uc: 8100, price: 4900, tag: "",            popular: false }
 ];
