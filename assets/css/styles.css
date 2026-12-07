@@ -333,8 +333,8 @@ a{color:inherit}
 .ratebar-go{font-size:11.5px;font-weight:800;color:var(--gold);white-space:nowrap}
 .ratebar .stars{justify-content:flex-start;gap:6px;margin-top:9px}
 .ratebar .star{width:36px;height:36px;border-radius:11px}
-.ratebar .star svg{width:20px;height:20px;fill:#4A5568}
 .ratebar .star{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.12)}
+.ratebar .star:not(.on) svg{fill:#4A5568}
 
 /* ================= الشروط ================= */
 .payreq.sm{font-size:11px;padding:10px 11px;margin-top:14px}
