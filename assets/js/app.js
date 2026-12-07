@@ -132,7 +132,7 @@
         '<div class="auth-actions">' +
           '<div id="google-slot" hidden></div>' +
           '<button class="btn-google" id="demo-signin" data-act="demo-signin">' + I.google + '<span>الدخول بحساب Google</span></button>' +
-          '<p class="legal">بالدخول أنت موافق على <a href="terms.html">الشروط وسياسة الاسترجاع</a>.</p>' +
+          '<p class="legal">بالدخول أنت موافق على استخدام الموقع لطلب شحن شدات ببجي موبايل.</p>' +
         '</div>' +
       '</section>';
   }
@@ -178,7 +178,6 @@
           '<li><b>4</b><div><strong>ابعت الطلب على واتساب</strong><span>ومعاه سكرين شوت التحويل — وبعدها نأكد ونشحن</span></div></li>' +
         '</ol>' +
         '<p class="foot-note">' + esc(CFG.supportNote || '') + '</p>' +
-        '<div class="foot-links"><a href="terms.html">الشروط وسياسة الاسترجاع</a></div>' +
       '</section>';
   }
 
