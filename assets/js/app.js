@@ -17,6 +17,7 @@
     method: 'vodafone',
     ref: '',
     orderId: '',
+    name: '',
     rating: 0,
     note: '',
     err: ''
@@ -33,6 +34,7 @@
   function payValue() { return String(pay().value || CFG.paymentPlaceholder || '').trim(); }
   function payIsTemp() { return !String(pay().value || '').trim(); }
   function buyerName() { return (S.session && S.session.name) ? S.session.name : ''; }
+  function orderName() { return String(S.name || buyerName() || '').trim(); }
 
   var I = {
     back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>',
@@ -45,7 +47,7 @@
     wa: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.5 15.3L2 22l4.8-1.4A10 10 0 1 0 12 2Zm5.3 14.1c-.2.6-1.2 1.2-1.7 1.2-.4 0-1 .1-3.2-.9-2.6-1.2-4.2-3.9-4.3-4.1-.1-.2-1-1.4-1-2.6s.6-1.8.9-2.1c.2-.2.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 1.9c.1.2.1.4 0 .6l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.7 1.1 1.5 1.8 1 .9 1.8 1.2 2.1 1.3.2.1.4.1.6-.1l.8-1c.2-.2.4-.2.6-.1l1.8.9c.3.1.5.2.5.3.1.2.1.7-.1 1.1Z"/></svg>',
     user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c1.3-3.4 4-5 7-5s5.7 1.6 7 5"/></svg>',
     google: '<svg viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.6 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.2C12.4 13.4 17.7 9.5 24 9.5Z"/><path fill="#4285F4" d="M46.1 24.6c0-1.6-.1-2.8-.4-4.1H24v8.3h12.6c-.3 2.1-1.6 5.2-4.6 7.3l7.7 6c4.5-4.2 6.4-10.3 6.4-17.5Z"/><path fill="#FBBC05" d="M10.5 28.6A14.6 14.6 0 0 1 9.7 24c0-1.6.3-3.2.8-4.6l-7.9-6.2A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.9-6.2Z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.8-5.8l-7.7-6c-2.1 1.4-4.9 2.4-8.1 2.4-6.3 0-11.6-3.9-13.5-9.9l-7.9 6.2C6.5 42.6 14.6 48 24 48Z"/></svg>',
-    coin: '<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.2" fill="url(#g)"/><text x="12" y="16" text-anchor="middle" font-size="8.5" font-weight="800" fill="#3A2606" font-family="Cairo,sans-serif">UC</text><defs><linearGradient id="g" x1="4" y1="3" x2="20" y2="21"><stop stop-color="#F6D98A"/><stop offset="1" stop-color="#C08C2C"/></linearGradient></defs></svg>'
+    coin: '<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.2" fill="url(#g)"/><text x="12" y="16.4" text-anchor="middle" font-size="10" font-weight="800" fill="#3A2606" font-family="Cairo,sans-serif">UC</text><defs><linearGradient id="g" x1="4" y1="3" x2="20" y2="21"><stop stop-color="#F6D98A"/><stop offset="1" stop-color="#C08C2C"/></linearGradient></defs></svg>'
   };
 
   var STAR_SVG = '<svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4 6.2 20.5l1.1-6.5L2.6 9.4l6.5-.9L12 2.6Z"/></svg>';
@@ -96,7 +98,7 @@
       'الباقة: ' + p.uc + ' UC',
       'السعر: ' + money(p.price) + ' ج.م',
       'ID اللاعب: ' + S.playerId,
-      'الاسم: ' + (buyerName() || 'بدون اسم'),
+      'الاسم: ' + (orderName() || 'بدون اسم'),
       'طريقة الدفع: ' + pay().label
     ];
     if (S.ref) lines.push('رقم العملية: ' + S.ref);
@@ -120,17 +122,17 @@
         '<div class="auth-hero"><img src="assets/img/uc/uc-325.png" alt="" /></div>' +
         '<div class="auth-copy">' +
           '<h1>اشحن شدات ببجي في دقايق</h1>' +
-          '<p>اختار الباقة، اكتب ID اللاعب، وحوّل المبلغ. الشدات بتوصل حسابك على طول.</p>' +
+          '<p>اختار الباقة، اكتب ID اللاعب، وحوّل المبلغ. الشدات بتوصل حسابك بعد ما نتأكد من التحويل.</p>' +
         '</div>' +
         '<ul class="perks">' +
           perk('شحن بالـ ID من غير ما تدخل حسابك') +
-          perk('تسليم في دقايق') +
+          perk('في دقايق بعد تأكيد التحويل') +
           perk('فودافون كاش وإنستاباي') +
         '</ul>' +
         '<div class="auth-actions">' +
           '<div id="google-slot" hidden></div>' +
           '<button class="btn-google" id="demo-signin" data-act="demo-signin">' + I.google + '<span>الدخول بحساب Google</span></button>' +
-          '<p class="legal">بالدخول أنت موافق على <a href="#" data-act="noop">الشروط</a> و<a href="#" data-act="noop">سياسة الخصوصية</a>.</p>' +
+          '<p class="legal">بالدخول أنت موافق على <a href="terms.html">الشروط وسياسة الاسترجاع</a>.</p>' +
         '</div>' +
       '</section>';
   }
@@ -153,8 +155,8 @@
           '<div class="hero-glow"></div>' +
           '<span class="hero-badge">PUBG MOBILE · UC</span>' +
           '<h1>اشحن شداتك<br>في دقايق</h1>' +
-          '<p>شحن بالـ ID من غير ما تدخل حسابك.</p>' +
-          '<div class="hero-chips"><span>' + I.bolt + 'تسليم فوري</span><span>' + I.wallet + 'دفع محلي</span><span>' + I.shield + 'شحن مضمون</span></div>' +
+          '<p>شحن بالـ ID من غير ما تدخل حسابك — الشدات بتوصل بعد تأكيد التحويل.</p>' +
+          '<div class="hero-chips"><span>' + I.bolt + 'في دقايق بعد التحويل</span><span>' + I.wallet + 'دفع محلي</span><span>' + I.shield + 'دعم على واتساب</span></div>' +
         '</div>' +
 
         '<div class="ratebar" data-act="open-rate" role="group" aria-label="قيّم تجربتك">' +
@@ -171,11 +173,12 @@
         '<div class="sec-head"><h2>إزاي بتشتري؟</h2></div>' +
         '<ol class="how">' +
           '<li><b>1</b><div><strong>اختار الباقة</strong><span>حدد عدد الشدات اللي محتاجها</span></div></li>' +
-          '<li><b>2</b><div><strong>اكتب الـ ID</strong><span>الرقم اللي ظاهر في ملفك جوه اللعبة</span></div></li>' +
-          '<li><b>3</b><div><strong>حوّل وابعت الطلب</strong><span>الطلب بيوصلنا على واتساب والشدات بتتشحن</span></div></li>' +
+          '<li><b>2</b><div><strong>اكتب اسمك والـ ID</strong><span>الـ ID هو الرقم اللي ظاهر في ملفك جوه اللعبة</span></div></li>' +
+          '<li><b>3</b><div><strong>حوّل المبلغ</strong><span>على رقم المحفظة اللي بيظهرلك في خطوة الدفع</span></div></li>' +
+          '<li><b>4</b><div><strong>ابعت الطلب على واتساب</strong><span>ومعاه سكرين شوت التحويل — وبعدها نأكد ونشحن</span></div></li>' +
         '</ol>' +
         '<p class="foot-note">' + esc(CFG.supportNote || '') + '</p>' +
-        '<div class="rate-foot"><button class="rate-link" data-act="open-rate">قيّم تجربتك</button></div>' +
+        '<div class="foot-links"><a href="terms.html">الشروط وسياسة الاسترجاع</a></div>' +
       '</section>';
   }
 
@@ -185,7 +188,6 @@
         '<span class="pkg-art"><img src="' + esc(imgOf(p)) + '" alt="' + p.uc + ' UC" loading="lazy" /></span>' +
         '<span class="pkg-foot">' +
           '<span class="pkg-price">' + money(p.price) + ' <i>ج.م</i></span>' +
-          '<span class="pkg-uc">' + p.uc + ' UC</span>' +
         '</span>' +
         (p.tag ? '<span class="pkg-tag">' + esc(p.tag) + '</span>' : '') +
       '</button>';
@@ -196,7 +198,7 @@
     return '<header class="flowbar">' +
       '<button class="round-btn back" data-act="back" aria-label="رجوع">' + I.back + '</button>' +
       '<span class="flow-title">' + title + '</span>' +
-      '<span class="steps">' + [1, 2, 3].map(function (i) { return '<i class="' + (i <= n ? 'on' : '') + '"></i>'; }).join('') + '</span>' +
+      '<span class="steps">' + [1, 2, 3, 4].map(function (i) { return '<i class="' + (i <= n ? 'on' : '') + '"></i>'; }).join('') + '</span>' +
     '</header>';
   }
 
@@ -215,11 +217,13 @@
         flowBar('بيانات الحساب', 1) +
         '<div class="flow-body">' +
           miniPkg() +
+          '<label class="lbl" for="pname">اسمك</label>' +
+          '<input class="input" id="pname" autocomplete="name" placeholder="اكتب اسمك" value="' + esc(orderName()) + '" />' +
           '<label class="lbl" for="pid">ID اللاعب في ببجي موبايل</label>' +
           '<input class="input" id="pid" inputmode="numeric" autocomplete="off" placeholder="اكتب الـ ID هنا" value="' + esc(S.playerId) + '" />' +
           (S.err ? '<p class="err">' + esc(S.err) + '</p>' : '') +
-          '<p class="hint">تلاقي الـ ID جوه اللعبة: الملف الشخصي (Profile) ← تحت اسمك فوق. رقم من 8 لـ 12 رقم.</p>' +
-          '<div class="warn">' + I.shield + '<span>اتأكد من الرقم كويس — الشدات بتروح للـ ID ده على طول ومش بترجع.</span></div>' +
+          '<p class="hint">الاسم بيظهر في الطلب عشان نعرف نكلم مين. والـ ID تلاقيه جوه اللعبة: الملف الشخصي (Profile) ← تحت اسمك فوق. رقم من 8 لـ 12 رقم.</p>' +
+          '<div class="warn">' + I.shield + '<span>اتأكد من الـ ID كويس — الشدات بتروح للـ ID ده على طول ومش بترجع.</span></div>' +
         '</div>' +
         '<div class="cta"><button class="btn primary" data-act="to-confirm">كمل</button></div>' +
       '</section>';
@@ -233,14 +237,6 @@
       '<section class="screen flow">' +
         flowBar('تأكيد الطلب', 2) +
         '<div class="flow-body">' +
-          '<div class="card">' +
-            '<div class="sum">' +
-              row('الباقة', p.uc + ' UC') +
-              row('ID اللاعب', S.playerId) +
-              row('الاسم', buyerName() || 'بدون اسم') +
-            '</div>' +
-          '</div>' +
-
           '<h3 class="blk-t">طريقة الدفع</h3>' +
           '<div class="methods">' + methods.map(function (k) {
             var m = CFG.payment[k];
@@ -258,7 +254,7 @@
         '</div>' +
         '<div class="cta total-bar">' +
           '<div class="total"><span>الإجمالي</span><b>' + money(p.price) + ' ج.م</b></div>' +
-          '<button class="btn primary" data-act="to-pay">ادفع</button>' +
+          '<button class="btn primary" data-act="to-pay">كمّل للدفع</button>' +
         '</div>' +
       '</section>';
   }
@@ -276,18 +272,17 @@
         '<div class="flow-body">' +
           '<div class="paybox">' +
             '<span class="paybox-lbl">حوّل ' + money(p.price) + ' ج.م على ' + esc(m.label) + '</span>' +
-            '<div class="paynum" id="paynum" hidden>' + esc(payValue()) + '</div>' +
-            '<button class="reveal-btn" id="revealBtn" data-act="reveal">' + I.eye + 'إظهار الرقم</button>' +
-            '<button class="copy-btn" id="copyBtn" data-act="copy-pay" hidden>' + I.copy + 'نسخ الرقم</button>' +
+            '<div class="paynum" id="paynum">' + esc(payValue()) + '</div>' +
+            '<button class="copy-btn" id="copyBtn" data-act="copy-pay">' + I.copy + 'نسخ الرقم</button>' +
             (payIsTemp() ? '<p class="paytemp">رقم مؤقت للعرض — بيتغيّر من الإعدادات قبل ما الموقع ينزل.</p>' : '') +
           '</div>' +
-          '<p class="hint">حوّل المبلغ من محفظتك على الرقم، وبعدين اكتب رقم العملية أو آخر 4 أرقام تحت.</p>' +
-          '<label class="lbl" for="ref">رقم العملية</label>' +
-          '<input class="input" id="ref" inputmode="numeric" autocomplete="off" placeholder="مثال: 4821" value="' + esc(S.ref) + '" />' +
+          '<label class="lbl" for="ref">رقم العملية (5 أرقام على الأقل)</label>' +
+          '<input class="input" id="ref" inputmode="numeric" autocomplete="off" placeholder="مثال: 85254" value="' + esc(S.ref) + '" />' +
           (S.err ? '<p class="err">' + esc(S.err) + '</p>' : '') +
-          '<div class="warn">' + I.shield + '<span>الشحن بيتم بعد ما نتأكد من التحويل، وبيوصل على الـ ID اللي كتبته.</span></div>' +
+          '<p class="hint">رقم العملية موجود في رسالة التأكيد من المحفظة بعد التحويل. اكتبه زي ما هو — أرقام بس.</p>' +
+          '<div class="payreq">' + I.shield + '<span><b>لازم تبعت سكرين شوت الدفع مع الطلب</b>ارفق صورة التحويل (سكرين شوت) جوه نفس رسالة الواتساب. أي طلب بيوصل من غير صورة التحويل مش هيتنفذ.</span></div>' +
         '</div>' +
-        '<div class="cta"><button class="btn primary" data-act="finish">أكدت التحويل</button></div>' +
+        '<div class="cta"><button class="btn primary" data-act="finish">حوّلت المبلغ</button></div>' +
       '</section>';
   }
 
@@ -298,23 +293,13 @@
       '<section class="screen flow done">' +
         '<div class="flow-body center">' +
           '<div class="check-big">' + I.check + '</div>' +
-          '<h1>استلمنا طلبك</h1>' +
-          '<p class="done-sub">آخر خطوة: ابعت الطلب على واتساب عشان نأكده ونشحن الشدات.</p>' +
-          '<div class="card">' +
-            '<div class="sum">' +
-              row('رقم الطلب', S.orderId) +
-              row('الباقة', p.uc + ' UC') +
-              row('السعر', money(p.price) + ' ج.م') +
-              row('ID اللاعب', S.playerId) +
-              row('طريقة الدفع', pay().label) +
-            '</div>' +
-          '</div>' +
+          '<h1>طلبك جاهز</h1>' +
+          '<p class="done-sub">ابعته على واتساب عشان نبدأ. من غير الرسالة الطلب مش بيوصلنا.</p>' +
           '<div class="copybox">' +
             '<div class="copybox-head"><span>ملخص الطلب</span><button data-act="copy-summary">' + I.copy + 'نسخ</button></div>' +
             '<pre id="summaryText">' + esc(orderText()) + '</pre>' +
           '</div>' +
-          rateBlock() +
-          '<div class="payreq">' + I.shield + '<span><b>لازم تبعت سكرين شوت الدفع مع الطلب</b>ارفق صورة التحويل (سكرين شوت) جوه نفس رسالة الواتساب. أي طلب بيوصل من غير صورة التحويل مش هيتنفذ.</span></div>' +
+          '<div class="payreq sm">' + I.shield + '<span>ماتنساش ترفق سكرين شوت التحويل في نفس رسالة الواتساب.</span></div>' +
         '</div>' +
         '<div class="cta col">' +
           '<a class="btn wa" id="waOrder" href="' + esc(waHref()) + '" target="_blank" rel="noopener" data-act="wa">' + I.wa + 'ابعت الطلب على واتساب</a>' +
@@ -442,9 +427,12 @@
     if (act === 'to-confirm') {
       var pid = (document.getElementById('pid') || {}).value || '';
       pid = pid.replace(/[^\d]/g, '');
+      var nm = String((document.getElementById('pname') || {}).value || '').trim();
+      S.name = nm;
+      if (nm.length < 2) { S.playerId = pid; S.err = 'اكتب اسمك الأول — بيظهر في الطلب.'; render(); return; }
       if (!/^\d{8,12}$/.test(pid)) { S.playerId = pid; S.err = 'اكتب ID صحيح — من 8 لـ 12 رقم زي اللي في اللعبة.'; render(); return; }
       S.playerId = pid; S.err = '';
-      if (!S.orderId) S.orderId = 'SQ-' + Math.floor(1000 + Math.random() * 9000);
+      if (!S.orderId) S.orderId = 'SQ-' + Math.floor(100000 + Math.random() * 900000);
       S.step = 'confirm'; render(); return;
     }
 
@@ -454,9 +442,9 @@
 
     if (act === 'finish') {
       var ref = ((document.getElementById('ref') || {}).value || '').trim();
-      if (ref.replace(/\D/g, '').length < 4) { S.ref = ref; S.err = 'اكتب رقم العملية أو آخر 4 أرقام على الأقل.'; render(); return; }
+      if (!/^\d{5,}$/.test(ref.replace(/\s/g, ''))) { S.ref = ref; S.err = 'رقم العملية أرقام بس، 5 أرقام على الأقل — زي اللي في رسالة التأكيد.'; render(); return; }
       S.ref = ref;
-      if (!S.orderId) S.orderId = 'SQ-' + Math.floor(1000 + Math.random() * 9000);
+      if (!S.orderId) S.orderId = 'SQ-' + Math.floor(100000 + Math.random() * 900000);
       S.err = ''; S.step = 'done'; render(); return;
     }
 
@@ -488,6 +476,7 @@
 
   document.addEventListener('input', function (e) {
     var t = e.target;
+    if (t && t.id === 'pname') { S.name = t.value; return; }
     if (t && t.id === 'note') { S.note = t.value; updateLinks(); }
   });
 
