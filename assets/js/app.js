@@ -36,6 +36,16 @@
   function buyerName() { return (S.session && S.session.name) ? S.session.name : ''; }
   function orderName() { return String(S.name || buyerName() || '').trim(); }
 
+  (function () {
+    var pay0 = CFG.payment || {};
+    var cur = pay0[S.method];
+    if (!cur || !String(cur.value || '').trim()) {
+      for (var k in pay0) { if (String((pay0[k] || {}).value || '').trim()) { S.method = k; break; } }
+    }
+  })();
+
+  function methodReady(k) { return !!(CFG.payment && CFG.payment[k] && String(CFG.payment[k].value || '').trim()); }
+
   var I = {
     back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>',
     check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg>',
@@ -239,12 +249,14 @@
           '<h3 class="blk-t">طريقة الدفع</h3>' +
           '<div class="methods">' + methods.map(function (k) {
             var m = CFG.payment[k];
-            return '<button class="pm" data-act="method" data-m="' + k + '" aria-selected="' + (k === S.method) + '">' +
+            var ready = methodReady(k);
+            return '<button class="pm" data-act="' + (ready ? 'method' : 'noop') + '" data-m="' + k + '" aria-selected="' + (ready && k === S.method) + '"' + (ready ? '' : ' disabled aria-disabled="true"') + '>' +
               '<span class="pm-ico">' + I.wallet + '</span>' +
-              '<span class="pm-txt"><strong>' + esc(m.label) + '</strong><span>' + esc(m.kind) + '</span></span>' +
+              '<span class="pm-txt"><strong>' + esc(m.label) + (ready ? '' : ' <em class="soon">قريبًا</em>') + '</strong><span>' + (ready ? esc(m.kind) : 'الرقم مش متاح لسه') + '</span></span>' +
               '<span class="pm-radio"></span>' +
             '</button>';
           }).join('') + '</div>' +
+          '<p class="pm-note">الدفع دلوقتي بفودافون كاش بس. إنستاباي وباي موبايل هيتفتحوا أول ما الأرقام توصلنا.</p>' +
 
           '<div class="copybox">' +
             '<div class="copybox-head"><span>ملخص الطلب</span><button data-act="copy-summary">' + I.copy + 'نسخ</button></div>' +
@@ -435,7 +447,11 @@
       S.step = 'confirm'; render(); return;
     }
 
-    if (act === 'method') { S.method = el.getAttribute('data-m'); render(); return; }
+    if (act === 'method') {
+      var mk = el.getAttribute('data-m');
+      if (!methodReady(mk)) { toast('الطريقة دي لسه مش متاحة'); return; }
+      S.method = mk; render(); return;
+    }
 
     if (act === 'to-pay') { S.step = 'pay'; S.err = ''; render(); return; }
 
