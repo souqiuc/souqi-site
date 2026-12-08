@@ -17,7 +17,8 @@
     method: 'vodafone',
     ref: '',
     orderId: '',
-    name: '',
+    name: read('souqi.buyerName', ''),
+    errField: '',
     rating: 0,
     note: '',
     err: ''
@@ -33,8 +34,7 @@
   function pay() { return (CFG.payment && CFG.payment[S.method]) || { label: '', value: '', kind: '' }; }
   function payValue() { return String(pay().value || CFG.paymentPlaceholder || '').trim(); }
   function payIsTemp() { return !String(pay().value || '').trim(); }
-  function buyerName() { return (S.session && S.session.name) ? S.session.name : ''; }
-  function orderName() { return String(S.name || buyerName() || '').trim(); }
+  function orderName() { return String(S.name || '').trim(); }
 
   (function () {
     var pay0 = CFG.payment || {};
@@ -227,10 +227,11 @@
         '<div class="flow-body">' +
           miniPkg() +
           '<label class="lbl" for="pname">اسمك</label>' +
-          '<input class="input" id="pname" autocomplete="name" placeholder="اكتب اسمك" value="' + esc(orderName()) + '" />' +
+          '<input class="input" id="pname" autocomplete="name" aria-required="true" placeholder="اكتب اسمك" value="' + esc(S.name) + '" />' +
+          (S.err && S.errField === 'name' ? '<p class="err">' + esc(S.err) + '</p>' : '') +
           '<label class="lbl" for="pid">ID اللاعب في ببجي موبايل</label>' +
           '<input class="input" id="pid" inputmode="numeric" autocomplete="off" placeholder="اكتب الـ ID هنا" value="' + esc(S.playerId) + '" />' +
-          (S.err ? '<p class="err">' + esc(S.err) + '</p>' : '') +
+          (S.err && S.errField !== 'name' ? '<p class="err">' + esc(S.err) + '</p>' : '') +
           '<p class="hint">الاسم بيظهر في الطلب عشان نعرف نكلم مين. والـ ID تلاقيه جوه اللعبة: الملف الشخصي (Profile) ← تحت اسمك فوق. رقم من 8 لـ 12 رقم.</p>' +
           '<div class="warn">' + I.shield + '<span>اتأكد من الـ ID كويس — الشدات بتروح للـ ID ده على طول ومش بترجع.</span></div>' +
         '</div>' +
@@ -349,7 +350,7 @@
     else if (S.step === 'rate') app.innerHTML = rateView();
     else app.innerHTML = homeView();
     window.scrollTo(0, 0);
-    var f = document.getElementById('pid') || document.getElementById('ref');
+    var f = (S.errField === 'name' ? document.getElementById('pname') : null) || document.getElementById('pid') || document.getElementById('ref');
     if (f) f.focus({ preventScroll: true });
   }
 
@@ -440,9 +441,11 @@
       pid = pid.replace(/[^\d]/g, '');
       var nm = String((document.getElementById('pname') || {}).value || '').trim();
       S.name = nm;
-      if (nm.length < 2) { S.playerId = pid; S.err = 'اكتب اسمك الأول — بيظهر في الطلب.'; render(); return; }
-      if (!/^\d{8,12}$/.test(pid)) { S.playerId = pid; S.err = 'اكتب ID صحيح — من 8 لـ 12 رقم زي اللي في اللعبة.'; render(); return; }
-      S.playerId = pid; S.err = '';
+      if (!nm) { S.playerId = pid; S.err = 'اكتب اسمك — الخانة دي مطلوبة.'; S.errField = 'name'; render(); return; }
+      if (nm.length < 2) { S.playerId = pid; S.err = 'الاسم قصير — اكتب اسمك كامل.'; S.errField = 'name'; render(); return; }
+      if (!/^\d{8,12}$/.test(pid)) { S.playerId = pid; S.err = 'اكتب ID صحيح — من 8 لـ 12 رقم زي اللي في اللعبة.'; S.errField = 'pid'; render(); return; }
+      S.playerId = pid; S.err = ''; S.errField = '';
+      write('souqi.buyerName', nm);
       if (!S.orderId) S.orderId = 'SQ-' + Math.floor(100000 + Math.random() * 900000);
       S.step = 'confirm'; render(); return;
     }
