@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>هنطبخ إيه؟</title>
+<style>
+:root{--bg:#eef6f0;--card:#fff;--tx:#173127;--mn:#1f7a4d;--on:#fff;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#102019;--card:#192e24;--tx:#e5f2e9;--mn:#72d6a0;--on:#102019;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:17px/1.7 Tahoma,Arial,sans-serif}
+main{max-width:620px;margin:auto;padding:20px}
+h1{margin:0 0 4px;font-size:26px}
+.sub{margin:0 0 16px;opacity:.7;font-size:15px}
+textarea,button,input{width:100%;font:inherit;border-radius:10px;padding:12px;margin:6px 0;border:1px solid var(--mn);background:var(--card);color:var(--tx)}
+button{background:var(--mn);color:var(--on);font-weight:bold;border:0;cursor:pointer}
+button:disabled{opacity:.6}
+article{background:var(--card);border-radius:14px;padding:16px;margin-top:14px}
+.pic{font-size:52px;text-align:center;line-height:1.2}
+h2{margin:4px 0;font-size:20px}
+h3{margin:14px 0 4px;font-size:16px;opacity:.8}
+ul,ol{margin:0;padding-inline-start:20px}
+#status{min-height:26px;font-size:15px;opacity:.8}
+details{margin-top:20px;font-size:15px}
+summary{cursor:pointer}
+</style>
+</head>
+<body>
+<main>
+<h1>هنطبخ إيه؟ 🍳</h1>
+<p class="sub">اكتب اللي عندك، ونقولك تعمل إيه.</p>
+<label for="items">المكونات اللي عندك</label>
+<textarea id="items" rows="3" placeholder="فراخ، رز، طماطم، بصل"></textarea>
+<button id="go">اقترح أكلات</button>
+<p id="status" role="status"></p>
+<div id="results"></div>
+<details>
+<summary>إعدادات الذكاء الاصطناعي (اختياري)</summary>
+<p>حط مفتاح Gemini المجاني من aistudio.google.com. المفتاح بيتخزن في متصفحك بس ومش بيتبعت لحد.</p>
+<input id="key" type="password" placeholder="مفتاح Gemini" autocomplete="off">
+<button id="save">حفظ المفتاح</button>
+<p id="ks" class="sub"></p>
+</details>
+</main>
+<script>
+const $=i=>document.getElementById(i);
+const DB=[
+{n:"مكرونة بالصلصة",e:"🍝",k:["مكرونة","طماطم","بصل"],i:["مكرونة","طماطم","بصل","زيت","ملح"],s:["اسلق المكرونة في ماء وملح","شوح البصل في الزيت لحد ما يصفر","ضيف الطماطم وسبها ١٠ دقايق","حط المكرونة وقلب"]},
+{n:"فراخ مشوية بالليمون",e:"🍗",k:["فراخ","ليمون","بصل"],i:["فراخ","ليمون","بصل","زيت","بهارات"],s:["تبل الفراخ بالليمون والبهارات وسيبها نص ساعة","حطها في صينية مع البصل","دخلها الفرن ٢٠٠ لمدة ٤٠ دقيقة"]},
+{n:"شكشوكة",e:"🍳",k:["بيض","طماطم","بصل"],i:["بيض","طماطم","بصل","زيت"],s:["شوح البصل ثم الطماطم","سبهم لحد ما يتسبكوا","اكسر البيض فوقهم وغطي ٥ دقايق"]},
+{n:"بطاطس محمرة",e:"🥔",k:["بطاطس"],i:["بطاطس","زيت","ملح","كمون"],s:["قطع البطاطس أصابع","اسلقها ٥ دقايق","حمرها في زيت سخن وحط الملح والكمون"]},
+{n:"رز بالشعرية",e:"🍚",k:["رز"],i:["رز","شعرية","زيت","ملح"],s:["حمر الشعرية في الزيت","ضيف الرز وقلب","ضيف ماء ساخن بنسبة ٢ لواحد","سبه على نار هادية ١٥ دقيقة"]},
+{n:"سلطة تونة",e:"🥗",k:["تونة","طماطم","خيار"],i:["تونة","طماطم","خيار","ليمون","زيت"],s:["صفّي التونة","قطع الطماطم والخيار","اخلط كله بليمون وزيت"]}
+];
+const words=t=>t.toLowerCase().split(/[^\u0621-\u064Aa-z0-9]+/).filter(Boolean);
+function local(items){
+ const w=words(items);
+ return DB.map(d=>({d,hit:d.k.filter(k=>w.some(x=>x.includes(k)||k.includes(x))).length}))
+ .filter(x=>x.hit>0).sort((a,b)=>b.hit-a.hit).slice(0,3).map(x=>x.d);
+}
+function card(d){
+ const a=document.createElement("article");
+ const p=document.createElement("div");p.className="pic";p.textContent=d.e||"🍽️";a.appendChild(p);
+ const h=document.createElement("h2");h.textContent=d.name||d.n;a.appendChild(h);
+ const i1=document.createElement("h3");i1.textContent="المكونات";a.appendChild(i1);
+ const ul=document.createElement("ul");(d.ingredients||d.i||[]).forEach(x=>{const li=document.createElement("li");li.textContent=x;ul.appendChild(li)});a.appendChild(ul);
+ const i2=document.createElement("h3");i2.textContent="الطريقة";a.appendChild(i2);
+ const ol=document.createElement("ol");(d.steps||d.s||[]).forEach(x=>{const li=document.createElement("li");li.textContent=x;ol.appendChild(li)});a.appendChild(ol);
+ $("results").appendChild(a);
+}
+async function ai(items,key){
+ const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key="+encodeURIComponent(key),{
+  method:"POST",headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({contents:[{parts:[{text:'المكونات: '+items+'\nاقترح 3 أكلات مصرية بالعامية. رد بـ JSON فقط بالشكل: [{"name":"","emoji":"","ingredients":[""],"steps":[""]}]'}]}],generationConfig:{responseMimeType:"application/json"}})
+ });
+ if(!r.ok) throw new Error("api");
+ const j=await r.json();
+ const t=j.candidates[0].content.parts[0].text;
+ const arr=JSON.parse(t);
+ if(!Array.isArray(arr)||!arr.length) throw new Error("empty");
+ return arr.slice(0,3);
+}
+$("save").onclick=()=>{localStorage.setItem("gemKey",$("key").value.trim());$("ks").textContent=$("key").value.trim()?"المفتاح محفوظ ✅":"اتمسح";};
+$("key").value=localStorage.getItem("gemKey")||"";
+$("ks").textContent=$("key").value?"المفتاح محفوظ ✅":"";
+$("go").onclick=async()=>{
+ const items=$("items").value.trim();
+ if(!items){$("status").textContent="اكتب المكونات الأول.";return;}
+ $("go").disabled=true;$("results").textContent="";$("status").textContent="بندور...";
+ const key=localStorage.getItem("gemKey")||"";
+ try{
+  if(key){try{(await ai(items,key)).forEach(card);$("status").textContent="من الذكاء الاصطناعي";}
+   catch(e){local(items).forEach(card);$("status").textContent="الذكاء الاصطناعي مش راضي يرد، دي اقتراحات جاهزة:";}}
+  else{const r=local(items);if(!r.length){$("status").textContent="مش لاقي أكلات بالمكونات دي. جرب تكتب مكرونة أو فراخ أو بيض.";}else{r.forEach(card);$("status").textContent="من مكتبة الأكلات";}}
+ }catch(e){$("status").textContent="حصلت مشكلة، جرب تاني.";}
+ $("go").disabled=false;
+};
+</script>
+</body>
+</html>
